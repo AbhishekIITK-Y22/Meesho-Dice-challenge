@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Smart COD Demo</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 24px; }
+      input, button { padding: 8px; margin: 4px 0; }
+      pre { background:#f7f7f9; padding:12px; border:1px solid #eee; border-radius:8px; }
+      .row { display:flex; gap:24px; flex-wrap:wrap; }
+      .card { flex:1 1 320px; border:1px solid #ddd; border-radius:10px; padding:16px; }
+      h2 { margin:0 0 12px 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Smart COD Live Demo</h1>
+    <div class="row">
+      <div class="card">
+        <h2>1) Address Normalize</h2>
+        <input id="addr" size="50" value="H No 12, Near Mandir, Rewa 486001" />
+        <div><button onclick="normalizeAddress()">Normalize</button></div>
+        <pre id="addrOut"></pre>
+      </div>
+      <div class="card">
+        <h2>2) Risk Score</h2>
+        <label>Pin code</label>
+        <input id="pin" value="486001" />
+        <label>Cart value</label>
+        <input id="amount" type="number" value="349" />
+        <div><button onclick="score()">Score</button></div>
+        <pre id="scoreOut"></pre>
+      </div>
+      <div class="card">
+        <h2>3) PoD Initiate</h2>
+        <label>Order ID</label>
+        <input id="orderId" value="O_88231" />
+        <label>Amount</label>
+        <input id="amount2" type="number" value="349" />
+        <div><button onclick="pod()">Initiate</button></div>
+        <pre id="podOut"></pre>
+      </div>
+    </div>
+
+    <script>
+      const API = 'http://127.0.0.1:8000';
+      async function normalizeAddress(){
+        const out = document.getElementById('addrOut');
+        out.textContent = '…';
+        try{
+          const resp = await fetch(`${API}/address/normalize`,{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({freeform:document.getElementById('addr').value})
+          });
+          const text = await resp.text();
+          let j; try { j = JSON.parse(text); } catch(_) { j = {raw:text}; }
+          if(!resp.ok){
+            out.textContent = `Error ${resp.status}:\n` + JSON.stringify(j, null, 2);
+            return;
+          }
+          out.textContent = JSON.stringify(j, null, 2);
+          fetch(`${API}/metrics/event`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'whatsapp_confirm'})});
+        }catch(e){
+          out.textContent = 'Request failed: ' + (e?.message || e);
+        }
+      }
+      async function score(){
+        const payload = { user_id:'demo', device_id:'web', pin_code:document.getElementById('pin').value, cart_value:parseFloat(document.getElementById('amount').value), category_ids:['women_kurti'] };
+        const resp = await fetch(`${API}/risk-score`,{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+        const j = await resp.json();
+        document.getElementById('scoreOut').textContent = JSON.stringify(j, null, 2);
+        fetch(`${API}/metrics/event`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'risk_scored'})});
+      }
+      async function pod(){
+        const payload = { order_id:document.getElementById('orderId').value, amount:parseFloat(document.getElementById('amount2').value), method_pref:'upi' };
+        const resp = await fetch(`${API}/pod/initiate`,{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+        const j = await resp.json();
+        document.getElementById('podOut').textContent = JSON.stringify(j, null, 2);
+        fetch(`${API}/metrics/event`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'pod_initiated'})});
+      }
+    </script>
+  </body>
+</html>

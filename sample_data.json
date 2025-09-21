@@ -1,0 +1,12 @@
+{
+  "orders": [
+    {"order_id": "O_1001", "user_id": "u_1", "amount": 349, "address": "H No 12, Near Mandir, Rewa 486001", "cod": true, "rto": 1},
+    {"order_id": "O_1002", "user_id": "u_2", "amount": 599, "address": "House 22, Gali 3, Bhopal 462001", "cod": true, "rto": 0},
+    {"order_id": "O_1003", "user_id": "u_3", "amount": 299, "address": "1/23 Market Rd, Jaipur 302001", "cod": true, "rto": 0}
+  ],
+  "pin_kpis": [
+    {"pin": "486001", "first_attempt_success": 0.72},
+    {"pin": "462001", "first_attempt_success": 0.86}
+  ]
+}
+
